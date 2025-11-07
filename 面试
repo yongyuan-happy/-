@@ -1,0 +1,149 @@
+1.flex: auto 和 flex: 1 有什么区别？子组件A宽度100px 子组件B宽度50px 子组件B宽度50px 父容器500px 那最终的A,B,C组件的宽度是多少？
+2.有了解过flex中的gap属性吗？实现一个第二行子项目靠左 然后间距40px 如何实现？
+3.能讲讲闭包吗？如果内部函数没有return出去 还算不算是闭包？
+4.讲讲js原型链？他和作用域有什么关系呢？
+5.foreach中的回调函数能否用return退出吗？retuen的退出机制是什么?
+6.对js异步编程有什么理解？有一个请求数组一次只能发送一个请求，第二个请求必须等第一个请求完成后才能发送请求怎么实现？
+7.讲讲react fiber架构？
+8.能讲讲什么是跨域吗？简单请求的跨域之后后端会不会去处理这个跨域请求？
+10.有接触过ai编辑器吗？一般都用做什么？聊聊你对ai的看法？了解什么是mcp模型上下文协议？
+11.你提到打包体积减少了70%，是通过哪些手段实现的？
+● Vite 动态导入：使用 import() 实现路由懒加载；
+● Ant Design 按需加载：通过 vite-plugin-imp；
+● 依赖分包：使用 manualChunks 拆分 vendor；
+● 图片资源压缩：使用 vite-plugin-imagemin；
+● ECharts 按需引入；
+● 删除无用依赖与 polyfill；
+● gzip + http cache。
+12.你参与推动前端工程化，具体做了哪些工作？比如代码规范、自动化测试、CI/CD等，是怎么落地的？
+主要有三点：
+● 代码规范：制定ESLint+Prettier校验标准，Git Hooks强制提交前自动检查，并结合代码review流水线。
+● 目录结构：约定统一目录和组件分层（如views、components、utils、services），降低协作混乱度。
+● CI/CD流程：引入Jenkins流水线，自动化测试、构建和部署，结合Docker镜像发布内网环境，最少化环境差异带来的问题。
+落地方式是先制定规范+模板，再通过评审和代码review推动团队全员执行。
+13.Three.js实现3D模型有遇到性能问题吗？展示关键点是什么？如何保持流畅性？有了解过webgl吗？webgl的渲染管道是什么？
+关键在于模型精简（控制面数，尽量使用贴图）、相机与光源优化（减少实时阴影和特效）、必要时用requestAnimationFrame做渲染节流。所有3D交互（如旋转缩放）都在GPU侧实现，并用Web Worker分担部分耗时计算。这样即便交互场景复杂也能保证丝滑体验。顶点着色器（Vertex Shader）：处理顶点坐标、法线、纹理坐标。 图元装配（Primitive Assembly）：将顶点组装成点、线、三角形。 光栅化（Rasterization）：将几何图元转为片元（像素候选）。 片元着色器（Fragment Shader）：计算每个像素的颜色（光照、纹理）。 测试与混合（Per-Fragment Operations）：深度测试、模板测试、颜色混合，最终输出到帧缓冲区。
+
+14.首屏渲染优化由5秒到1.3秒的主要瓶颈和你的数据分析、具体排查流程？
+请求过程优化：
+● 使用 WebpackBundleAnalyzer 分析依赖包；
+● 按需加载 Element Plus 组件；
+● 启用 代码分割（SplitChunks）；
+● 图片转 WebP 并用 ImageMinimizerWebpackPlugin 压缩；
+● JS 用 TerserWebpackPlugin，CSS 用 MiniCssExtractPlugin 压缩；
+● HTML 压缩 + Gzip；
+● 静态资源使用缓存（ETag + Cache-Control）；
+● 包体积从 34MB → 9MB。
+ 渲染过程优化：
+● 路由懒加载、组件懒加载；
+● 图片懒加载；
+● Script 异步加载；
+● 减少重绘重排；
+● 预加载关键静态资源；
+● 最终首屏渲染时间从 5s 优化到 1.3s。
+💡体现点：你对性能指标和优化流程有清晰认知，能用数据量化结果。
+15.分片上传 + 断点续传机制是如何设计的？具体技术实现思路是什么？
+● 文件分片：使用 File.slice() 将文件分成 5MB 的切片；
+● 计算 MD5：在 Web Worker 中计算文件的 MD5 值，避免主线程阻塞；
+● 断点续传：
+● 上传前向后端请求已上传的分片列表；
+● 前端只上传未完成的分片；
+● 上传完成后请求合并接口；
+● 错误重试：采用 Promise + Retry 机制，最多重试 3 次；
+● 并发控制：通过 Promise.allSettled 和并发池限制上传任务；
+● 上传结果校验：后端通过 MD5 校验文件完整性；
+● 性能优化：结合 Web Worker 后，上传 4GB 文件时间从 21 分钟降至 9 分钟。
+16.有主动承担过哪些工作以外的事？
+17.如果用户打开的是一个非常大的列表（比如 5MB，含几万字、图片、表格）， 页面首屏加载非常慢、滚动卡顿。如何优化？(最后再问)
+🚀 一、渲染层面优化
+1️⃣ 虚拟列表（Virtual Scrolling / Virtualization）
+核心思想：只渲染视口内的内容，非可视区域不渲染或延迟渲染。
+方案
+● 使用成熟库：
+  ○ React: react-window / react-virtualized
+  ○ Vue: vue-virtual-scroll-list
+● 自研思路：
+  ○ 根据滚动位置计算可见区域索引；
+  ○ 只渲染该区域对应的数据；
+  ○ 通过空白占位元素（padding spacer）保证滚动条高度正确。
+效果
+👉 数万行数据页面瞬间从“秒级卡顿”优化为“毫秒级渲染”。
+
+2️⃣ 分块渲染 / 分帧渲染（Chunk Rendering）
+适用场景：单个组件或表格太复杂、节点太多。
+原理：用 requestIdleCallback 或 requestAnimationFrame 分批渲染列表。
+示例（伪代码）：
+const renderChunks = (data) => {
+  let index = 0;
+  function renderNext() {
+    const chunk = data.slice(index, index + 100);
+    renderDOM(chunk);
+    index += 100;
+    if (index < data.length) {
+      requestIdleCallback(renderNext);
+    }
+  }
+  renderNext();
+};
+👉 防止主线程一次性被“塞爆”。
+
+3️⃣ DOM 节点优化
+● 避免在列表项中嵌套复杂组件（如多层表格、Canvas、第三方图表）。
+● 使用 CSS 代替 JS 动画。
+● 图片懒加载（<img loading="lazy"> 或 IntersectionObserver）。
+
+🧠 二、数据层面优化
+1️⃣ 分页加载 / 懒加载
+● 后端分页接口（limit + offset）
+● 首屏只请求第一页数据，滚动到末尾再请求下一页。
+● 与虚拟列表结合效果最佳。
+2️⃣ 数据裁剪
+● 对图片/富文本：服务器端预生成缩略图或文本摘要；
+● 仅传必要字段，减少 JSON 体积；
+● 大字段延迟加载（例如点击“展开详情”时再请求）。
+
+⚙️ 三、交互 & 用户体验层优化
+1️⃣ 骨架屏 / Loading 占位
+在首屏数据请求期间展示骨架屏，让用户感知“系统在加载”，避免白屏焦虑。
+2️⃣ 滚动性能优化
+● 使用 will-change: transform 或 translateZ(0) 触发 GPU 加速；
+● 避免在 scroll 事件中频繁 setState；
+● 使用节流（throttle）或 requestAnimationFrame 包装滚动事件。
+
+🧩 四、专项场景优化策略
+场景	优化手段
+大表格（上万行）	虚拟表格 + 固定行高 + 滚动渲染
+图文混排	懒加载图片 + 宽高占位 + IntersectionObserver
+Markdown/富文本	提前预渲染 HTML 或服务端生成摘要
+报表类页面	分区渲染（按 section 分块）+ 折叠非首屏内容
+
+✅ 五、最终性能验证
+● 使用 Performance 面板 检查：
+  ○ 首屏渲染时间（TTFB / FCP / LCP）
+  ○ FPS（掉帧检测）
+● 核心指标：
+  ○ 首屏渲染时间 < 2s
+  ○ 滚动帧率 ≥ 55 FPS
+18.了解ts范型吗？能讲讲吗？
+现实这个Partial
+type User = { id: number; age: number; name: string;};// Output:// type PartialUser = {// id?: number | undefined;// age?: number | undefined;// name?: string | undefined;// }type PartialUser = Partial<User>;
+19.实现一个柯里化函数？Sum(1,2,3)() Sum(1,2)(3)() Sum(1)(2)(3)();
+function sum1(...args) {
+  let totalArgs = [...args];
+
+  const fn = (...nextArgs) => {
+    if (nextArgs.length === 0) {
+      // 遇到空参数 就执行相加逻辑
+      return totalArgs.reduce((a, b) => a + b, 0);
+    } else {
+      // 用total 收集所有的参数 
+      totalArgs.push(...nextArgs);
+      return fn;
+    }
+  };
+
+  return fn;
+}
+20.防抖节流函数实现？
+什么是mcp模型上下文协议目
+首屏优首屏优首屏优
